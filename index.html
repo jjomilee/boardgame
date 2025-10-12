@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>클루 for 정준</title>
+  <style>
+    :root{
+      --bg:#f6f7fb; --panel:#ffffff; --muted:#555; --text:#111; --accent:#2563eb; --danger:#e11d48; --ok:#16a34a; --warn:#ca8a04;
+      --suspect:#f59e0b; --weapon:#0ea5e9; --room:#22c55e;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:'Noto Sans KR',system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1100px;margin:0 auto;padding:20px}
+    h1{font-size:28px;margin:8px 0 12px;letter-spacing:.3px;color:var(--accent)}
+    .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    .panel{background:var(--panel);border:1px solid #d1d5db;border-radius:14px;padding:14px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;transition:.2s}
+    .btn:hover{filter:brightness(1.1)}
+    .btn-secondary{background:#e5e7eb;color:#111}
+    select,textarea,input[type=text]{width:100%;background:#f9fafb;color:#111;border:1px solid #d1d5db;border-radius:10px;padding:8px}
+    textarea{resize:vertical;min-height:60px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .card{border:1px solid #e5e7eb;border-radius:12px;padding:10px;background:#f9fafb}
+    .tag{display:inline-block;font-size:11px;letter-spacing:.4px;padding:2px 6px;border-radius:999px;color:#fff}
+    .tag.suspect{background:var(--suspect)}
+    .tag.weapon{background:var(--weapon)}
+    .tag.room{background:var(--room)}
+    .hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+    .hand span{border-radius:8px;padding:6px;font-size:12px;text-align:center;color:#fff}
+    .hand span.suspect{background:var(--suspect)}
+    .hand span.weapon{background:var(--weapon)}
+    .hand span.room{background:var(--room)}
+    .hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
+    .pill{background:#eef2ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:999px;font-size:12px;color:#1e3a8a}
+    .hr{height:1px;background:#e5e7eb;margin:10px 0}
+
+    /* 모달 */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{width:min(560px,90vw);background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+    .modal header{padding:12px 14px;border-bottom:1px solid #e5e7eb;background:#f3f4f6}
+    .modal h3{margin:0;font-size:16px;color:#111}
+    .modal .body{padding:14px;line-height:1.6}
+    .modal .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+    .modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid #e5e7eb;background:#f9fafb}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>클루 for 정준</h1>
+    <div class="sub">밝은 화면 테마, 인물·도구·장소 색상 구분, 사용자만 고발 가능, 팝업 이벤트 안내, 반박 카드 직접 선택, 다수 컴퓨터 지원.</div>
+
+    <div class="grid">
+      <section class="panel" id="left">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:12px">
+            <label>컴퓨터 수</label>
+            <select id="botCount" style="width:auto">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+            <span class="pill">시드: <span id="seedLabel"></span></span>
+          </div>
+          <div class="row">
+            <button class="btn" id="newGameBtn">새 게임</button>
+            <button class="btn btn-secondary" id="resetNotesBtn" title="모든 메모 삭제">메모 초기화</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row" style="align-items:flex-end;gap:12px">
+          <div style="flex:1">
+            <label>용의자</label>
+            <select id="sgSus"></select>
+          </div>
+          <div style="flex:1">
+            <label>도구</label>
+            <select id="sgWea"></select>
+          </div>
+          <div style="flex:1">
+            <label>장소</label>
+            <select id="sgRoom"></select>
+          </div>
+          <div><button class="btn" id="suggestBtn">제시</button></div>
+        </div>
+        <div class="hint">제시하면 시계방향으로 반박을 시도합니다. 가능한 첫 상대가 1장을 <b>비공개</b>로 보여줍니다.</div>
+
+        <div class="row" style="gap:12px;align-items:flex-end">
+          <div style="flex:1">
+            <label>고발(최종 추리 · 이용자만 가능)</label>
+            <div class="row">
+              <select id="accSus" style="flex:1"></select>
+              <select id="accWea" style="flex:1"></select>
+              <select id="accRoom" style="flex:1"></select>
+            </div>
+          </div>
+          <div><button class="btn" id="accuseBtn">고발!</button></div>
+        </div>
+        <div class="hint">고발은 틀리면 즉시 패배입니다.</div>
+
+        <div class="hr"></div>
+
+  <div class="row" style="gap:12px">
+    <div style="flex:1">
+      <div style="font-weight:bold;font-size:15px;margin-bottom:4px;">내가 가진 카드</div>
+      <div class="row" style="gap:8px;align-items:center">
+        <div class="tag suspect">용의자</div>
+        <div class="tag weapon">도구</div>
+        <div class="tag room">장소</div>
+      </div>
+      <div class="hand" id="playerHand"></div>
+          </div>
+          <div style="flex:1">
+            <div class="row"><span class="pill">현재: <b id="turnLabel">플레이어</b></span><span class="pill">라운드: <b id="roundLabel">1</b></span></div>
+            <div class="hint">컴퓨터는 추론만 하며 고발하지 않습니다.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="right">
+        <div style="margin-bottom:6px" class="row"><div class="tag suspect">메모</div><span class="hint">카드별 자유 입력 · 자동 저장</span></div>
+        <div class="cards" id="notes"></div>
+        <div class="sub" style="margin-top:10px;opacity:.9">
+          카드(한글 표기): 용의자 — 스칼렛, 머스타드, 화이트, 그린, 피콕, 플럼 • 도구 — 촛대, 단검, 납파이프, 리볼버, 밧줄, 스패너 • 장소 — 부엌, 무도회장, 온실, 식당, 당구장, 도서관, 거실, 홀, 서재
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 모달 -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <header><h3 id="modalTitle">알림</h3></header>
+      <div class="body" id="modalBody"></div>
+      <footer id="modalFooter"></footer>
+    </div>
+  </div>
+
+  <script>
+    // ===== 데이터 =====
+    const SUSPECTS = ['스칼렛','머스타드','화이트','그린','피콕','플럼'];
+    const WEAPONS  = ['촛대','단검','납파이프','리볼버','밧줄','스패너'];
+    const ROOMS    = ['부엌','무도회장','온실','식당','당구장','도서관','거실','홀','서재'];
+
+    const DISPLAY_ORDER = [...SUSPECTS, ...WEAPONS, ...ROOMS];
+    const TYPE_BY_NAME = {}; SUSPECTS.forEach(x=>TYPE_BY_NAME[x]='suspect'); WEAPONS.forEach(x=>TYPE_BY_NAME[x]='weapon'); ROOMS.forEach(x=>TYPE_BY_NAME[x]='room');
+    const orderIndexByName = (name)=> DISPLAY_ORDER.indexOf(name);
+
+    const LS_STATE = 'clue-bright-complete-v1';
+    const LS_NOTES = 'clue-bright-notes-v1';
+
+    const el = id=>document.getElementById(id);
+    const choice = arr=>arr[Math.floor(Math.random()*arr.length)];
+    const shuffle = arr=>{const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
+
+    // ===== 모달 유틸 =====
+    const backdrop = el('modalBackdrop');
+    const mTitle = el('modalTitle');
+    const mBody = el('modalBody');
+    const mFooter = el('modalFooter');
+
+    function showModal(title, nodeBuilder){
+      return new Promise(resolve=>{
+        mTitle.textContent = title || '알림';
+        mBody.innerHTML=''; mFooter.innerHTML='';
+        const built = nodeBuilder();
+        const content = built.content || null;
+        const buttons = built.buttons ? Array.from(built.buttons) : [];
+        if(content) mBody.appendChild(content);
+        buttons.forEach(b=> mFooter.appendChild(b));
+        backdrop.style.display='flex';
+        backdrop.setAttribute('aria-hidden','false');
+        setTimeout(()=>{ const btn = mFooter.querySelector('button'); if(btn) btn.focus(); }, 0);
+        function close(v){ backdrop.style.display='none'; backdrop.setAttribute('aria-hidden','true'); resolve(v); }
+        buttons.forEach(btn=>{ btn.addEventListener('click',()=> close(btn._value)); });
+      });
+    }
+    function infoPopup(message, title='알림'){ return showModal(title, ()=>{
+      const c=document.createElement('div'); c.textContent=message; 
+      const ok=document.createElement('button'); ok.className='btn'; ok.textContent='확인'; ok._value=true;
+      return {content:c, buttons:[ok]};
+    }); }
+    function choicePopup(message, options, title='선택'){ return showModal(title, ()=>{
+      const wrap=document.createElement('div');
+      const p=document.createElement('div'); p.textContent=message; wrap.appendChild(p);
+      const grid=document.createElement('div'); grid.className='choices';
+      const btns=[];
+      options.forEach(opt=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=opt.label; b._value=opt.value; grid.appendChild(b); btns.push(b); });
+      wrap.appendChild(grid);
+      const cancel=document.createElement('button'); cancel.className='btn btn-secondary'; cancel.textContent='취소'; cancel._value=null;
+      return {content:wrap, buttons:[cancel, ...btns]};
+    }); }
+
+    // ===== 게임 로직 =====
+    function buildDeck(){
+      const deck=[]; SUSPECTS.forEach(n=>deck.push({name:n,type:'Suspect'})); WEAPONS.forEach(n=>deck.push({name:n,type:'Weapon'})); ROOMS.forEach(n=>deck.push({name:n,type:'Room'})); return deck;
+    }
+    function pickSolution(){ return { suspect: choice(SUSPECTS), weapon: choice(WEAPONS), room: choice(ROOMS) }; }
+
+    let state={};
+
+    function initSelectors(){
+      ['sgSus','accSus'].forEach(id=>fillSelect(id,SUSPECTS));
+      ['sgWea','accWea'].forEach(id=>fillSelect(id,WEAPONS));
+      ['sgRoom','accRoom'].forEach(id=>fillSelect(id,ROOMS));
+    }
+    function fillSelect(id, items){ const s=el(id); s.innerHTML=''; items.forEach(x=>{const o=document.createElement('option'); o.value=o.textContent=x; s.appendChild(o);}); }
+
+    function dealPlayers(botCount){
+      const deck=buildDeck();
+      const sol=pickSolution();
+      const remaining=deck.filter(c=>!( (c.type==='Suspect'&&c.name===sol.suspect) || (c.type==='Weapon'&&c.name===sol.weapon) || (c.type==='Room'&&c.name===sol.room) ));
+      const shuffled=shuffle(remaining);
+      const totalPlayers = 1 + botCount; // 0=플레이어, 1..botCount=AI
+      const hands = Array.from({length: totalPlayers}, ()=>[]);
+      shuffled.forEach((c,i)=>{ hands[i%totalPlayers].push(c); });
+      return {sol, hands};
+    }
+
+    function save(){ localStorage.setItem(LS_STATE, JSON.stringify(state)); }
+    function load(){ try{ const raw=localStorage.getItem(LS_STATE); if(raw) state=JSON.parse(raw); }catch{}
+      if(!state || !state.hands){ state=null; }
+    }
+
+    function render(){
+      el('seedLabel').textContent=state.seed;
+      el('turnLabel').textContent = turnLabel(state.turnIndex);
+      el('roundLabel').textContent = state.round;
+      const hand=el('playerHand'); hand.innerHTML='';
+      const sortedHand = state.hands[0].slice().sort((a,b)=> orderIndexByName(a.name) - orderIndexByName(b.name));
+      sortedHand.forEach(c=>{ const s=document.createElement('span'); s.textContent=c.name; s.className=TYPE_BY_NAME[c.name]; hand.appendChild(s); });
+      if(state.lastSuggest){ el('sgSus').value=state.lastSuggest.suspect; el('sgWea').value=state.lastSuggest.weapon; el('sgRoom').value=state.lastSuggest.room; }
+    }
+
+    function turnLabel(idx){ return idx===0 ? '플레이어' : `컴퓨터 ${idx}`; }
+
+    async function newGame(){
+      const botCount = parseInt(el('botCount').value,10);
+      const {sol, hands} = dealPlayers(botCount);
+      state = {
+        seed: Date.now().toString().slice(-8),
+        sol,
+        hands,
+        botCount,
+        turnIndex: 0,
+        round: 1,
+        ended: false,
+        lastSuggest: { suspect: SUSPECTS[0], weapon: WEAPONS[0], room: ROOMS[0] },
+        aiPossible: Array.from({length: botCount+1}, ()=>({
+          suspects: new Set(SUSPECTS), weapons: new Set(WEAPONS), rooms: new Set(ROOMS)
+        }))
+      };
+      // 자신이 가진 카드는 본인 후보에서 제외
+      state.hands.forEach((hand,idx)=>{
+        hand.forEach(c=>{ const poss=state.aiPossible[idx]; if(c.type==='Suspect') poss.suspects.delete(c.name); if(c.type==='Weapon') poss.weapons.delete(c.name); if(c.type==='Room') poss.rooms.delete(c.name); });
+      });
+      render(); save(); buildNotesUI();
+      await infoPopup(`새 게임 시작! 컴퓨터 수: ${botCount}명. 당신이 먼저입니다.`, '게임 시작');
+    }
+
+    function nextTurn(){ state.turnIndex = (state.turnIndex + 1) % (state.botCount + 1); if(state.turnIndex===0) state.round+=1; render(); save(); }
+
+    // ===== 플레이어의 제시 → AI들이 순서대로 반박 (각자 없음 팝업 표시) =====
+    async function onSuggest(){
+      if(state.ended || state.turnIndex!==0) return;
+      const sg = { suspect: el('sgSus').value, weapon: el('sgWea').value, room: el('sgRoom').value };
+      state.lastSuggest=sg; render();
+      await infoPopup(`당신의 제시: ${sg.suspect} / ${sg.weapon} / ${sg.room}`, '당신의 제시');
+
+      let shown=null, who=null;
+      for(let i=1;i<=state.botCount;i++){
+        const match = state.hands[i].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
+        if(match.length){ shown = choice(match); who=i; await infoPopup(`컴퓨터 ${who}가 반박 카드 하나를 당신에게만 보여줍니다: [${shown.name}]`, `컴퓨터 ${who} 반박`); break; }
+        else { await infoPopup(`컴퓨터 ${i}는 반박할 카드가 없습니다.`, `컴퓨터 ${i} 반박 없음`); }
+      }
+      if(!shown){ await infoPopup('아무 컴퓨터도 반박하지 못했습니다.', '반박 없음'); }
+
+      nextTurn(); setTimeout(runAITurnsUntilPlayer, 100);
+    }
+
+    async function runAITurnsUntilPlayer(){
+      if(state.ended) return;
+      while(state.turnIndex!==0 && !state.ended){ await aiTurn(state.turnIndex); if(state.ended) break; nextTurn(); }
+      render(); save();
+    }
+
+    function aiPick(set){ const arr=[...set]; return arr.length?arr[Math.floor(Math.random()*arr.length)]:null; }
+
+    // ===== AI의 제시 → 플레이어 직접 반박 선택 → 없으면 다른 AI 순차 시도(없음 팝업 포함) =====
+    async function aiTurn(idx){
+      const poss = state.aiPossible[idx];
+      const sg = {
+        suspect: aiPick(poss.suspects) || choice(SUSPECTS),
+        weapon:  aiPick(poss.weapons)  || choice(WEAPONS),
+        room:    aiPick(poss.rooms)    || choice(ROOMS)
+      };
+      await infoPopup(`컴퓨터 ${idx}의 제시: ${sg.suspect} / ${sg.weapon} / ${sg.room}`, `컴퓨터 ${idx}`);
+
+      // 1) 플레이어 반박 기회(직접 선택)
+      const playerMatches = state.hands[0].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
+      if(playerMatches.length){
+        const sel = await choicePopup('어떤 카드를 보여주겠습니까? (한 장 선택)', playerMatches.map(c=>({label:c.name, value:c})) , '당신의 반박');
+        if(sel){ await infoPopup(`당신이 카드 [${sel.name}] 을(를) 컴퓨터 ${idx}에게 보여줍니다.`, '반박 완료'); if(sel.type==='Suspect') poss.suspects.delete(sel.name); if(sel.type==='Weapon') poss.weapons.delete(sel.name); if(sel.type==='Room') poss.rooms.delete(sel.name); return; }
+        else { await infoPopup('반박을 건너뛰었습니다.', '반박 취소'); }
+      } else { await infoPopup('당신은 반박할 카드가 없습니다.', '당신의 반박 없음'); }
+
+      // 2) 다른 AI들의 반박 시도 (idx 제외)
+      let shown=null, who=null;
+      for(let j=1;j<=state.botCount;j++) if(j!==idx){
+        const mm = state.hands[j].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
+        if(mm.length){ shown = choice(mm); who = j; await infoPopup(`컴퓨터 ${who}가 컴퓨터 ${idx}에게 카드를 비공개로 보여줍니다.`, `컴퓨터 ${who} 반박`); break; }
+        else { await infoPopup(`컴퓨터 ${j}는 반박할 카드가 없습니다.`, `컴퓨터 ${j} 반박 없음`); }
+      }
+
+      if(shown){ if(shown.type==='Suspect') poss.suspects.delete(shown.name); if(shown.type==='Weapon') poss.weapons.delete(shown.name); if(shown.type==='Room') poss.rooms.delete(shown.name); }
+      else { await infoPopup(`아무도 컴퓨터 ${idx}의 제시를 반박하지 못했습니다.`, '반박 없음'); poss.suspects=new Set([sg.suspect]); poss.weapons=new Set([sg.weapon]); poss.rooms=new Set([sg.room]); }
+    }
+
+    async function onAccuse(){
+      if(state.ended || state.turnIndex!==0) return;
+      const a={ suspect: el('accSus').value, weapon: el('accWea').value, room: el('accRoom').value };
+      await infoPopup(`당신의 고발: ${a.suspect} / ${a.weapon} / ${a.room}`, '최종 고발');
+      const s=state.sol;
+      if(a.suspect===s.suspect && a.weapon===s.weapon && a.room===s.room){ await infoPopup('정답입니다! 당신의 승리!','승리'); }
+      else { await infoPopup(`틀렸습니다. 정답은 ${s.suspect} / ${s.weapon} / ${s.room} 입니다.`,'패배'); }
+      state.ended=true; save(); render();
+    }
+
+    // ===== 메모(카드별 자유 입력, 자동 저장 + 색상 태그) =====
+    function buildNotesUI(){
+      const box=el('notes'); box.innerHTML='';
+      const saved = loadNotes();
+      const makeCard=(title, kind)=>{
+        const d=document.createElement('div'); d.className='card';
+        const h=document.createElement('div'); h.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>${title}</b><span class="tag ${kind}">${kind==='suspect'?'용의자':kind==='weapon'?'도구':'장소'}</span></div>`;
+        const ta=document.createElement('textarea'); ta.placeholder='메모';
+        ta.value = saved[title] || '';
+        ta.addEventListener('input', ()=>{ saved[title]=ta.value; saveNotes(saved); });
+        d.appendChild(h); d.appendChild(ta); return d;
+      };
+      [...SUSPECTS.map(n=>makeCard(n,'suspect')),
+       ...WEAPONS.map(n=>makeCard(n,'weapon')),
+       ...ROOMS.map(n=>makeCard(n,'room'))]
+      .forEach(node=>box.appendChild(node));
+    }
+    function saveNotes(obj){ localStorage.setItem(LS_NOTES, JSON.stringify(obj)); }
+    function loadNotes(){ try{ const raw=localStorage.getItem(LS_NOTES); return raw? JSON.parse(raw): {}; }catch{ return {}; } }
+    function resetNotes(){ localStorage.removeItem(LS_NOTES); buildNotesUI(); infoPopup('모든 메모를 삭제했습니다.','메모 초기화'); }
+
+    function bind(){ el('suggestBtn').addEventListener('click', onSuggest); el('accuseBtn').addEventListener('click', onAccuse); el('newGameBtn').addEventListener('click', ()=>newGame()); el('resetNotesBtn').addEventListener('click', resetNotes); }
+
+    (async function start(){ initSelectors(); bind(); load(); if(!state){ await newGame(); } else { render(); buildNotesUI(); await infoPopup('저장된 게임을 불러왔습니다.','불러오기'); } })();
+  </script>
+</body>
+</html>
