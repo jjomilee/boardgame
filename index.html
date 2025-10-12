@@ -40,12 +40,35 @@
 
     /* 모달 */
     .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:50}
-    .modal{width:min(560px,90vw);background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+    .modal{width:min(600px,94vw);background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
     .modal header{padding:12px 14px;border-bottom:1px solid #e5e7eb;background:#f3f4f6}
     .modal h3{margin:0;font-size:16px;color:#111}
     .modal .body{padding:14px;line-height:1.6}
-    .modal .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+    .modal .choices-row{
+      display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;
+    }
+    .modal .msg{font-weight:600; color:#111}
+    .modal .choices-grid{
+      display:grid; grid-template-columns:repeat(auto-fill, minmax(92px,1fr)); gap:8px; flex:1; min-width:220px;
+    }
+    .modal .opt-btn{
+      background:#fff; color:#111; border:1px solid #d1d5db; border-radius:10px; padding:8px; cursor:pointer;
+    }
+    .modal .opt-btn:hover{border-color:#9ca3af}
     .modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid #e5e7eb;background:#f9fafb}
+
+    /* 메모 후 계속 진행 오버레이: 상단 가운데 */
+    .next-break {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 10px; align-items: center;
+      background: #ffffff; border: 1px solid #d1d5db; border-radius: 12px;
+      padding: 10px 12px; box-shadow: 0 8px 20px rgba(0,0,0,.12); z-index: 60;
+      max-width: 92vw;
+    }
+    .next-break .label { font-size: 13px; color: var(--muted); white-space:nowrap }
+    .next-break .go { background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -107,15 +130,15 @@
 
         <div class="hr"></div>
 
-  <div class="row" style="gap:12px">
-    <div style="flex:1">
-      <div style="font-weight:bold;font-size:15px;margin-bottom:4px;">내가 가진 카드</div>
-      <div class="row" style="gap:8px;align-items:center">
-        <div class="tag suspect">용의자</div>
-        <div class="tag weapon">도구</div>
-        <div class="tag room">장소</div>
-      </div>
-      <div class="hand" id="playerHand"></div>
+        <div class="row" style="gap:12px">
+          <div style="flex:1">
+            <div style="font-weight:bold;font-size:15px;margin-bottom:4px;">내가 가진 카드</div>
+            <div class="row" style="gap:8px;align-items:center">
+              <div class="tag suspect">용의자</div>
+              <div class="tag weapon">도구</div>
+              <div class="tag room">장소</div>
+            </div>
+            <div class="hand" id="playerHand"></div>
           </div>
           <div style="flex:1">
             <div class="row"><span class="pill">현재: <b id="turnLabel">플레이어</b></span><span class="pill">라운드: <b id="roundLabel">1</b></span></div>
@@ -178,29 +201,94 @@
         backdrop.style.display='flex';
         backdrop.setAttribute('aria-hidden','false');
         setTimeout(()=>{ const btn = mFooter.querySelector('button'); if(btn) btn.focus(); }, 0);
-        function close(v){ backdrop.style.display='none'; backdrop.setAttribute('aria-hidden','true'); resolve(v); }
+
+        function close(v){
+          backdrop.style.display='none';
+          backdrop.setAttribute('aria-hidden','true');
+          resolve(v);
+        }
+
+        // 푸터 버튼(취소/확인 등)
         buttons.forEach(btn=>{ btn.addEventListener('click',()=> close(btn._value)); });
+
+        // 본문 내부 선택 버튼(data-choice)도 닫기를 트리거
+        mBody.querySelectorAll('[data-choice="true"]').forEach(node=>{
+          node.addEventListener('click', ()=> close(node._value));
+        });
       });
     }
-    function infoPopup(message, title='알림'){ return showModal(title, ()=>{
-      const c=document.createElement('div'); c.textContent=message; 
-      const ok=document.createElement('button'); ok.className='btn'; ok.textContent='확인'; ok._value=true;
-      return {content:c, buttons:[ok]};
-    }); }
-    function choicePopup(message, options, title='선택'){ return showModal(title, ()=>{
-      const wrap=document.createElement('div');
-      const p=document.createElement('div'); p.textContent=message; wrap.appendChild(p);
-      const grid=document.createElement('div'); grid.className='choices';
-      const btns=[];
-      options.forEach(opt=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=opt.label; b._value=opt.value; grid.appendChild(b); btns.push(b); });
-      wrap.appendChild(grid);
-      const cancel=document.createElement('button'); cancel.className='btn btn-secondary'; cancel.textContent='취소'; cancel._value=null;
-      return {content:wrap, buttons:[cancel, ...btns]};
-    }); }
+
+    // 메모 시간을 위해 다음 단계로 넘어가기 전까지 대기하는 오버레이 (상단 가운데)
+    const MEMO_PAUSE = true;
+    function memoBreak() {
+      return new Promise(resolve => {
+        if (!MEMO_PAUSE) return resolve(true);
+        const box = document.createElement('div');
+        box.className = 'next-break';
+        box.innerHTML = `
+          <span class="label">필요한 메모를 하세요. 준비되면 계속 →</span>
+          <button class="go">다음 팝업</button>
+        `;
+        document.body.appendChild(box);
+        const btn = box.querySelector('.go');
+        btn.addEventListener('click', () => {
+          box.remove();
+          resolve(true);
+        });
+      });
+    }
+
+    // infoPopup: 팝업 닫힌 뒤 메모 대기까지 포함
+    async function infoPopup(message, title='알림'){
+      await showModal(title, ()=>{
+        const c=document.createElement('div'); c.textContent=message;
+        const ok=document.createElement('button'); ok.className='btn'; ok.textContent='확인'; ok._value=true;
+        return {content:c, buttons:[ok]};
+      });
+      await memoBreak();
+    }
+
+    // choicePopup: 메시지 옆(본문)에 카드 버튼 목록 표시, 푸터에는 취소만
+    function choicePopup(message, options, title='선택'){
+      return showModal(title, ()=>{
+        const wrap=document.createElement('div');
+        wrap.className='choices-row';
+
+        const msg=document.createElement('div');
+        msg.className='msg';
+        msg.textContent=message;
+
+        const grid=document.createElement('div');
+        grid.className='choices-grid';
+
+        options.forEach(opt=>{
+          const b=document.createElement('button');
+          b.className='opt-btn';
+          b.textContent=opt.label;
+          b._value=opt.value;             // 실제 값은 여기에 보관
+          b.setAttribute('data-choice','true'); // 본문 선택 버튼임을 표시
+          grid.appendChild(b);
+        });
+
+        wrap.appendChild(msg);
+        wrap.appendChild(grid);
+
+        // footer에는 취소만 둠
+        const cancel=document.createElement('button');
+        cancel.className='btn btn-secondary';
+        cancel.textContent='취소';
+        cancel._value=null;
+
+        return {content:wrap, buttons:[cancel]};
+      });
+    }
 
     // ===== 게임 로직 =====
     function buildDeck(){
-      const deck=[]; SUSPECTS.forEach(n=>deck.push({name:n,type:'Suspect'})); WEAPONS.forEach(n=>deck.push({name:n,type:'Weapon'})); ROOMS.forEach(n=>deck.push({name:n,type:'Room'})); return deck;
+      const deck=[]; SUSPECTS.forEach(n=>deck.push({name:n,type:'Suspect'}));
+      WEAPONS.forEach(n=>deck.push({name:n,type:'Weapon'}));
+      ROOMS.forEach(n=>deck.push({name:n,type:'Room'}));
+      return deck;
     }
     function pickSolution(){ return { suspect: choice(SUSPECTS), weapon: choice(WEAPONS), room: choice(ROOMS) }; }
 
@@ -306,7 +394,7 @@
       // 1) 플레이어 반박 기회(직접 선택)
       const playerMatches = state.hands[0].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
       if(playerMatches.length){
-        const sel = await choicePopup('어떤 카드를 보여주겠습니까? (한 장 선택)', playerMatches.map(c=>({label:c.name, value:c})) , '당신의 반박');
+        const sel = await choicePopup('어떤 카드를 보여주겠습니까?', playerMatches.map(c=>({label:c.name, value:c})) , '당신의 반박');
         if(sel){ await infoPopup(`당신이 카드 [${sel.name}] 을(를) 컴퓨터 ${idx}에게 보여줍니다.`, '반박 완료'); if(sel.type==='Suspect') poss.suspects.delete(sel.name); if(sel.type==='Weapon') poss.weapons.delete(sel.name); if(sel.type==='Room') poss.rooms.delete(sel.name); return; }
         else { await infoPopup('반박을 건너뛰었습니다.', '반박 취소'); }
       } else { await infoPopup('당신은 반박할 카드가 없습니다.', '당신의 반박 없음'); }
