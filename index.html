@@ -44,37 +44,29 @@
     .modal header{padding:12px 14px;border-bottom:1px solid #e5e7eb;background:#f3f4f6}
     .modal h3{margin:0;font-size:16px;color:#111}
     .modal .body{padding:14px;line-height:1.6}
-    .modal .choices-row{
-      display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;
-    }
+    .modal .choices-row{display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap}
     .modal .msg{font-weight:600; color:#111}
-    .modal .choices-grid{
-      display:grid; grid-template-columns:repeat(auto-fill, minmax(92px,1fr)); gap:8px; flex:1; min-width:220px;
-    }
-    .modal .opt-btn{
-      background:#fff; color:#111; border:1px solid #d1d5db; border-radius:10px; padding:8px; cursor:pointer;
-    }
+    .modal .choices-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:8px; flex:1; min-width:220px}
+    .modal .opt-btn{background:#fff; color:#111; border:1px solid #d1d5db; border-radius:10px; padding:8px; cursor:pointer}
+    .modal .opt-btn kbd{font-size:.85em; padding:1px 5px; border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:6px; background:#f8fafc; margin-right:6px}
     .modal .opt-btn:hover{border-color:#9ca3af}
     .modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid #e5e7eb;background:#f9fafb}
 
     /* 메모 후 계속 진행 오버레이: 상단 가운데 */
-    .next-break {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 10px; align-items: center;
-      background: #ffffff; border: 1px solid #d1d5db; border-radius: 12px;
-      padding: 10px 12px; box-shadow: 0 8px 20px rgba(0,0,0,.12); z-index: 60;
-      max-width: 92vw;
+    .next-break{
+      position:fixed; top:16px; left:50%; transform:translateX(-50%);
+      display:flex; gap:10px; align-items:center;
+      background:#fff; border:1px solid #d1d5db; border-radius:12px;
+      padding:10px 12px; box-shadow:0 8px 20px rgba(0,0,0,.12); z-index:60; max-width:92vw
     }
-    .next-break .label { font-size: 13px; color: var(--muted); white-space:nowrap }
-    .next-break .go { background: var(--accent); color: #fff; border: none;
-      border-radius: 8px; padding: 6px 10px; cursor: pointer;
-    }
+    .next-break .label{font-size:13px; color:var(--muted); white-space:nowrap}
+    .next-break .go{background:var(--accent); color:#fff; border:none; border-radius:8px; padding:6px 10px; cursor:pointer}
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>클루 for 정준</h1>
-    <div class="sub">밝은 화면 테마, 인물·도구·장소 색상 구분, 사용자만 고발 가능, 팝업 이벤트 안내, 반박 카드 직접 선택, 다수 컴퓨터 지원.</div>
+    <div class="sub">밝은 화면 테마, 인물·도구·장소 색상 구분, 사용자만 고발 가능, 팝업 이벤트 안내, 반박 카드 직접 선택(필수), 다수 컴퓨터 지원. 숫자키·Enter 단축키 지원.</div>
 
     <div class="grid">
       <section class="panel" id="left">
@@ -82,10 +74,8 @@
           <div class="row" style="gap:12px">
             <label>컴퓨터 수</label>
             <select id="botCount" style="width:auto">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3">3</option><option value="4">4</option>
               <option value="5">5</option>
             </select>
             <span class="pill">시드: <span id="seedLabel"></span></span>
@@ -100,16 +90,13 @@
 
         <div class="row" style="align-items:flex-end;gap:12px">
           <div style="flex:1">
-            <label>용의자</label>
-            <select id="sgSus"></select>
+            <label>용의자</label><select id="sgSus"></select>
           </div>
           <div style="flex:1">
-            <label>도구</label>
-            <select id="sgWea"></select>
+            <label>도구</label><select id="sgWea"></select>
           </div>
           <div style="flex:1">
-            <label>장소</label>
-            <select id="sgRoom"></select>
+            <label>장소</label><select id="sgRoom"></select>
           </div>
           <div><button class="btn" id="suggestBtn">제시</button></div>
         </div>
@@ -189,6 +176,17 @@
     const mBody = el('modalBody');
     const mFooter = el('modalFooter');
 
+    // 공용 키다운 핸들러 등록/해제
+    let modalKeydown = null;
+    function attachKeydown(handler){
+      detachKeydown();
+      modalKeydown = (e)=>handler(e);
+      window.addEventListener('keydown', modalKeydown);
+    }
+    function detachKeydown(){
+      if(modalKeydown){ window.removeEventListener('keydown', modalKeydown); modalKeydown=null; }
+    }
+
     function showModal(title, nodeBuilder){
       return new Promise(resolve=>{
         mTitle.textContent = title || '알림';
@@ -200,25 +198,53 @@
         buttons.forEach(b=> mFooter.appendChild(b));
         backdrop.style.display='flex';
         backdrop.setAttribute('aria-hidden','false');
+
+        // 기본 포커스
         setTimeout(()=>{ const btn = mFooter.querySelector('button'); if(btn) btn.focus(); }, 0);
 
         function close(v){
+          detachKeydown();
           backdrop.style.display='none';
           backdrop.setAttribute('aria-hidden','true');
           resolve(v);
         }
 
-        // 푸터 버튼(취소/확인 등)
+        // 푸터 버튼(확인/취소 등)
         buttons.forEach(btn=>{ btn.addEventListener('click',()=> close(btn._value)); });
 
-        // 본문 내부 선택 버튼(data-choice)도 닫기를 트리거
+        // 본문 내부 선택 버튼(data-choice)도 닫기 허용
         mBody.querySelectorAll('[data-choice="true"]').forEach(node=>{
           node.addEventListener('click', ()=> close(node._value));
+        });
+
+        // 키보드 매핑: data-key 값을 가진 요소 클릭
+        const keyTargets = [];
+        mBody.querySelectorAll('[data-key]').forEach(n=>keyTargets.push(n));
+        mFooter.querySelectorAll('[data-key]').forEach(n=>keyTargets.push(n));
+
+        // Enter 기본 버튼 지정(푸터의 첫 버튼)
+        const firstFooterBtn = mFooter.querySelector('button');
+        if(firstFooterBtn && !firstFooterBtn.hasAttribute('data-key')){
+          firstFooterBtn.setAttribute('data-key','Enter');
+        }
+
+        attachKeydown((e)=>{
+          const key = (e.key||'').toLowerCase();
+          if(!key) return;
+          // Enter/Space는 그대로 매칭
+          for(const n of keyTargets){
+            const want = (n.getAttribute('data-key')||'').toLowerCase();
+            if(want && (want===key || (want==='space' && (key===' '||key==='spacebar')))){
+              e.preventDefault();
+              n.click();
+              return;
+            }
+          }
         });
       });
     }
 
-    // 메모 시간을 위해 다음 단계로 넘어가기 전까지 대기하는 오버레이 (상단 가운데)
+    // 메모 시간을 위한 상단 오버레이 (Enter/Space 지원)
     const MEMO_PAUSE = true;
     function memoBreak() {
       return new Promise(resolve => {
@@ -227,59 +253,60 @@
         box.className = 'next-break';
         box.innerHTML = `
           <span class="label">필요한 메모를 하세요. 준비되면 계속 →</span>
-          <button class="go">다음 팝업</button>
+          <button class="go" data-key="Enter">다음 팝업</button>
         `;
         document.body.appendChild(box);
         const btn = box.querySelector('.go');
-        btn.addEventListener('click', () => {
+
+        // Space도 허용
+        function kb(e){
+          if(e.key==='Enter' || e.key===' ' || e.key==='Spacebar'){
+            e.preventDefault(); go();
+          }
+        }
+        function go(){
+          window.removeEventListener('keydown', kb);
           box.remove();
           resolve(true);
-        });
+        }
+        window.addEventListener('keydown', kb);
+        btn.addEventListener('click', go);
       });
     }
 
-    // infoPopup: 팝업 닫힌 뒤 메모 대기까지 포함
+    // 일반 알림 팝업(닫힌 뒤 메모 시간 제공) — Enter로 확인
     async function infoPopup(message, title='알림'){
       await showModal(title, ()=>{
         const c=document.createElement('div'); c.textContent=message;
-        const ok=document.createElement('button'); ok.className='btn'; ok.textContent='확인'; ok._value=true;
+        const ok=document.createElement('button'); ok.className='btn'; ok.textContent='확인'; ok._value=true; ok.setAttribute('data-key','Enter');
         return {content:c, buttons:[ok]};
       });
       await memoBreak();
     }
 
-    // choicePopup: 메시지 옆(본문)에 카드 버튼 목록 표시, 푸터에는 취소만
+    // 선택 팝업: 본문에 카드 버튼들(취소 없음; 반드시 선택). 숫자키 1..로 선택 가능
     function choicePopup(message, options, title='선택'){
       return showModal(title, ()=>{
-        const wrap=document.createElement('div');
-        wrap.className='choices-row';
+        const wrap=document.createElement('div'); wrap.className='choices-row';
+        const msg=document.createElement('div'); msg.className='msg'; msg.textContent=message;
 
-        const msg=document.createElement('div');
-        msg.className='msg';
-        msg.textContent=message;
+        const grid=document.createElement('div'); grid.className='choices-grid';
 
-        const grid=document.createElement('div');
-        grid.className='choices-grid';
-
-        options.forEach(opt=>{
+        options.forEach((opt, i)=>{
           const b=document.createElement('button');
           b.className='opt-btn';
-          b.textContent=opt.label;
-          b._value=opt.value;             // 실제 값은 여기에 보관
-          b.setAttribute('data-choice','true'); // 본문 선택 버튼임을 표시
+          // 숫자 인덱스(kbd) 표시 + 라벨
+          const num=i+1;
+          b.innerHTML=`<kbd>${num}</kbd>${opt.label}`;
+          b._value=opt.value;
+          b.setAttribute('data-choice','true');
+          b.setAttribute('data-key', String(num)); // 숫자 단축키
           grid.appendChild(b);
         });
 
-        wrap.appendChild(msg);
-        wrap.appendChild(grid);
-
-        // footer에는 취소만 둠
-        const cancel=document.createElement('button');
-        cancel.className='btn btn-secondary';
-        cancel.textContent='취소';
-        cancel._value=null;
-
-        return {content:wrap, buttons:[cancel]};
+        wrap.appendChild(msg); wrap.appendChild(grid);
+        // 푸터 버튼 없음(=반드시 선택)
+        return {content:wrap, buttons:[]};
       });
     }
 
@@ -334,12 +361,8 @@
       const {sol, hands} = dealPlayers(botCount);
       state = {
         seed: Date.now().toString().slice(-8),
-        sol,
-        hands,
-        botCount,
-        turnIndex: 0,
-        round: 1,
-        ended: false,
+        sol, hands, botCount,
+        turnIndex: 0, round: 1, ended: false,
         lastSuggest: { suspect: SUSPECTS[0], weapon: WEAPONS[0], room: ROOMS[0] },
         aiPossible: Array.from({length: botCount+1}, ()=>({
           suspects: new Set(SUSPECTS), weapons: new Set(WEAPONS), rooms: new Set(ROOMS)
@@ -347,15 +370,23 @@
       };
       // 자신이 가진 카드는 본인 후보에서 제외
       state.hands.forEach((hand,idx)=>{
-        hand.forEach(c=>{ const poss=state.aiPossible[idx]; if(c.type==='Suspect') poss.suspects.delete(c.name); if(c.type==='Weapon') poss.weapons.delete(c.name); if(c.type==='Room') poss.rooms.delete(c.name); });
+        hand.forEach(c=>{ const poss=state.aiPossible[idx];
+          if(c.type==='Suspect') poss.suspects.delete(c.name);
+          if(c.type==='Weapon') poss.weapons.delete(c.name);
+          if(c.type==='Room')   poss.rooms.delete(c.name);
+        });
       });
       render(); save(); buildNotesUI();
       await infoPopup(`새 게임 시작! 컴퓨터 수: ${botCount}명. 당신이 먼저입니다.`, '게임 시작');
     }
 
-    function nextTurn(){ state.turnIndex = (state.turnIndex + 1) % (state.botCount + 1); if(state.turnIndex===0) state.round+=1; render(); save(); }
+    function nextTurn(){
+      state.turnIndex = (state.turnIndex + 1) % (state.botCount + 1);
+      if(state.turnIndex===0) state.round+=1;
+      render(); save();
+    }
 
-    // ===== 플레이어의 제시 → AI들이 순서대로 반박 (각자 없음 팝업 표시) =====
+    // ===== 플레이어 제시 → AI 반박 =====
     async function onSuggest(){
       if(state.ended || state.turnIndex!==0) return;
       const sg = { suspect: el('sgSus').value, weapon: el('sgWea').value, room: el('sgRoom').value };
@@ -364,9 +395,18 @@
 
       let shown=null, who=null;
       for(let i=1;i<=state.botCount;i++){
-        const match = state.hands[i].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
-        if(match.length){ shown = choice(match); who=i; await infoPopup(`컴퓨터 ${who}가 반박 카드 하나를 당신에게만 보여줍니다: [${shown.name}]`, `컴퓨터 ${who} 반박`); break; }
-        else { await infoPopup(`컴퓨터 ${i}는 반박할 카드가 없습니다.`, `컴퓨터 ${i} 반박 없음`); }
+        const match = state.hands[i].filter(c=>
+          (c.type==='Suspect'&&c.name===sg.suspect) ||
+          (c.type==='Weapon'&&c.name===sg.weapon) ||
+          (c.type==='Room'  &&c.name===sg.room)
+        );
+        if(match.length){
+          shown = choice(match); who=i;
+          await infoPopup(`컴퓨터 ${who}가 반박 카드 하나를 당신에게만 보여줍니다: [${shown.name}]`, `컴퓨터 ${who} 반박`);
+          break;
+        } else {
+          await infoPopup(`컴퓨터 ${i}는 반박할 카드가 없습니다.`, `컴퓨터 ${i} 반박 없음`);
+        }
       }
       if(!shown){ await infoPopup('아무 컴퓨터도 반박하지 못했습니다.', '반박 없음'); }
 
@@ -375,13 +415,17 @@
 
     async function runAITurnsUntilPlayer(){
       if(state.ended) return;
-      while(state.turnIndex!==0 && !state.ended){ await aiTurn(state.turnIndex); if(state.ended) break; nextTurn(); }
+      while(state.turnIndex!==0 && !state.ended){
+        await aiTurn(state.turnIndex);
+        if(state.ended) break;
+        nextTurn();
+      }
       render(); save();
     }
 
     function aiPick(set){ const arr=[...set]; return arr.length?arr[Math.floor(Math.random()*arr.length)]:null; }
 
-    // ===== AI의 제시 → 플레이어 직접 반박 선택 → 없으면 다른 AI 순차 시도(없음 팝업 포함) =====
+    // ===== AI 제시 → 플레이어 필수 반박 → 없으면 다른 AI =====
     async function aiTurn(idx){
       const poss = state.aiPossible[idx];
       const sg = {
@@ -391,24 +435,45 @@
       };
       await infoPopup(`컴퓨터 ${idx}의 제시: ${sg.suspect} / ${sg.weapon} / ${sg.room}`, `컴퓨터 ${idx}`);
 
-      // 1) 플레이어 반박 기회(직접 선택)
-      const playerMatches = state.hands[0].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
+      // 1) 플레이어 반박(있다면 반드시 1장 선택)
+      const playerMatches = state.hands[0].filter(c=>
+        (c.type==='Suspect'&&c.name===sg.suspect) ||
+        (c.type==='Weapon'&&c.name===sg.weapon) ||
+        (c.type==='Room'  &&c.name===sg.room)
+      );
       if(playerMatches.length){
         const sel = await choicePopup('어떤 카드를 보여주겠습니까?', playerMatches.map(c=>({label:c.name, value:c})) , '당신의 반박');
-        if(sel){ await infoPopup(`당신이 카드 [${sel.name}] 을(를) 컴퓨터 ${idx}에게 보여줍니다.`, '반박 완료'); if(sel.type==='Suspect') poss.suspects.delete(sel.name); if(sel.type==='Weapon') poss.weapons.delete(sel.name); if(sel.type==='Room') poss.rooms.delete(sel.name); return; }
-        else { await infoPopup('반박을 건너뛰었습니다.', '반박 취소'); }
-      } else { await infoPopup('당신은 반박할 카드가 없습니다.', '당신의 반박 없음'); }
+        await infoPopup(`당신이 카드 [${sel.name}] 을(를) 컴퓨터 ${idx}에게 보여줍니다.`, '반박 완료');
+        if(sel.type==='Suspect') poss.suspects.delete(sel.name);
+        if(sel.type==='Weapon') poss.weapons.delete(sel.name);
+        if(sel.type==='Room')   poss.rooms.delete(sel.name);
+        return;
+      } else {
+        await infoPopup('당신은 반박할 카드가 없습니다.', '당신의 반박 없음');
+      }
 
       // 2) 다른 AI들의 반박 시도 (idx 제외)
       let shown=null, who=null;
       for(let j=1;j<=state.botCount;j++) if(j!==idx){
-        const mm = state.hands[j].filter(c=> (c.type==='Suspect'&&c.name===sg.suspect) || (c.type==='Weapon'&&c.name===sg.weapon) || (c.type==='Room'&&c.name===sg.room) );
+        const mm = state.hands[j].filter(c=>
+          (c.type==='Suspect'&&c.name===sg.suspect) ||
+          (c.type==='Weapon'&&c.name===sg.weapon) ||
+          (c.type==='Room'  &&c.name===sg.room)
+        );
         if(mm.length){ shown = choice(mm); who = j; await infoPopup(`컴퓨터 ${who}가 컴퓨터 ${idx}에게 카드를 비공개로 보여줍니다.`, `컴퓨터 ${who} 반박`); break; }
         else { await infoPopup(`컴퓨터 ${j}는 반박할 카드가 없습니다.`, `컴퓨터 ${j} 반박 없음`); }
       }
 
-      if(shown){ if(shown.type==='Suspect') poss.suspects.delete(shown.name); if(shown.type==='Weapon') poss.weapons.delete(shown.name); if(shown.type==='Room') poss.rooms.delete(shown.name); }
-      else { await infoPopup(`아무도 컴퓨터 ${idx}의 제시를 반박하지 못했습니다.`, '반박 없음'); poss.suspects=new Set([sg.suspect]); poss.weapons=new Set([sg.weapon]); poss.rooms=new Set([sg.room]); }
+      if(shown){
+        if(shown.type==='Suspect') poss.suspects.delete(shown.name);
+        if(shown.type==='Weapon')  poss.weapons.delete(shown.name);
+        if(shown.type==='Room')    poss.rooms.delete(shown.name);
+      } else {
+        await infoPopup(`아무도 컴퓨터 ${idx}의 제시를 반박하지 못했습니다.`, '반박 없음');
+        poss.suspects=new Set([sg.suspect]);
+        poss.weapons=new Set([sg.weapon]);
+        poss.rooms  =new Set([sg.room]);
+      }
     }
 
     async function onAccuse(){
@@ -416,18 +481,22 @@
       const a={ suspect: el('accSus').value, weapon: el('accWea').value, room: el('accRoom').value };
       await infoPopup(`당신의 고발: ${a.suspect} / ${a.weapon} / ${a.room}`, '최종 고발');
       const s=state.sol;
-      if(a.suspect===s.suspect && a.weapon===s.weapon && a.room===s.room){ await infoPopup('정답입니다! 당신의 승리!','승리'); }
-      else { await infoPopup(`틀렸습니다. 정답은 ${s.suspect} / ${s.weapon} / ${s.room} 입니다.`,'패배'); }
+      if(a.suspect===s.suspect && a.weapon===s.weapon && a.room===s.room){
+        await infoPopup('정답입니다! 당신의 승리!','승리');
+      } else {
+        await infoPopup(`틀렸습니다. 정답은 ${s.suspect} / ${s.weapon} / ${s.room} 입니다.`,'패배');
+      }
       state.ended=true; save(); render();
     }
 
-    // ===== 메모(카드별 자유 입력, 자동 저장 + 색상 태그) =====
+    // ===== 메모(UI) =====
     function buildNotesUI(){
       const box=el('notes'); box.innerHTML='';
       const saved = loadNotes();
       const makeCard=(title, kind)=>{
         const d=document.createElement('div'); d.className='card';
-        const h=document.createElement('div'); h.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>${title}</b><span class="tag ${kind}">${kind==='suspect'?'용의자':kind==='weapon'?'도구':'장소'}</span></div>`;
+        const h=document.createElement('div');
+        h.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>${title}</b><span class="tag ${kind}">${kind==='suspect'?'용의자':kind==='weapon'?'도구':'장소'}</span></div>`;
         const ta=document.createElement('textarea'); ta.placeholder='메모';
         ta.value = saved[title] || '';
         ta.addEventListener('input', ()=>{ saved[title]=ta.value; saveNotes(saved); });
@@ -442,9 +511,18 @@
     function loadNotes(){ try{ const raw=localStorage.getItem(LS_NOTES); return raw? JSON.parse(raw): {}; }catch{ return {}; } }
     function resetNotes(){ localStorage.removeItem(LS_NOTES); buildNotesUI(); infoPopup('모든 메모를 삭제했습니다.','메모 초기화'); }
 
-    function bind(){ el('suggestBtn').addEventListener('click', onSuggest); el('accuseBtn').addEventListener('click', onAccuse); el('newGameBtn').addEventListener('click', ()=>newGame()); el('resetNotesBtn').addEventListener('click', resetNotes); }
+    function bind(){
+      el('suggestBtn').addEventListener('click', onSuggest);
+      el('accuseBtn').addEventListener('click', onAccuse);
+      el('newGameBtn').addEventListener('click', ()=>newGame());
+      el('resetNotesBtn').addEventListener('click', resetNotes);
+    }
 
-    (async function start(){ initSelectors(); bind(); load(); if(!state){ await newGame(); } else { render(); buildNotesUI(); await infoPopup('저장된 게임을 불러왔습니다.','불러오기'); } })();
+    (async function start(){
+      initSelectors(); bind(); load();
+      if(!state){ await newGame(); }
+      else { render(); buildNotesUI(); await infoPopup('저장된 게임을 불러왔습니다.','불러오기'); }
+    })();
   </script>
 </body>
 </html>
