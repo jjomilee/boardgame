@@ -4,69 +4,130 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>클루 for 정준</title>
-  <style>
-    :root{
-      --bg:#f6f7fb; --panel:#ffffff; --muted:#555; --text:#111; --accent:#2563eb; --danger:#e11d48; --ok:#16a34a; --warn:#ca8a04;
-      --suspect:#f59e0b; --weapon:#0ea5e9; --room:#22c55e;
-    }
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{margin:0;font-family:'Noto Sans KR',system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
-    .wrap{max-width:1100px;margin:0 auto;padding:20px}
-    h1{font-size:28px;margin:8px 0 12px;letter-spacing:.3px;color:var(--accent)}
-    .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
-    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
-    .panel{background:var(--panel);border:1px solid #d1d5db;border-radius:14px;padding:14px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
-    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;transition:.2s}
-    .btn:hover{filter:brightness(1.1)}
-    .btn-secondary{background:#e5e7eb;color:#111}
-    select,textarea,input[type=text]{width:100%;background:#f9fafb;color:#111;border:1px solid #d1d5db;border-radius:10px;padding:8px}
-    textarea{resize:vertical;min-height:60px}
-    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-    .card{border:1px solid #e5e7eb;border-radius:12px;padding:10px;background:#f9fafb}
-    .tag{display:inline-block;font-size:11px;letter-spacing:.4px;padding:2px 6px;border-radius:999px;color:#fff}
-    .tag.suspect{background:var(--suspect)}
-    .tag.weapon{background:var(--weapon)}
-    .tag.room{background:var(--room)}
-    .hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
-    .hand span{border-radius:8px;padding:6px;font-size:12px;text-align:center;color:#fff}
-    .hand span.suspect{background:var(--suspect)}
-    .hand span.weapon{background:var(--weapon)}
-    .hand span.room{background:var(--room)}
-    .hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
-    .pill{background:#eef2ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:999px;font-size:12px;color:#1e3a8a}
-    .hr{height:1px;background:#e5e7eb;margin:10px 0}
+<style>
+  :root{
+    --bg:#f6f7fb; --panel:#ffffff; --muted:#555; --text:#111; --accent:#2563eb; --danger:#e11d48; --ok:#16a34a; --warn:#ca8a04;
+    --suspect:#f59e0b; --weapon:#0ea5e9; --room:#22c55e;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:'Noto Sans KR',system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px}
+  h1{font-size:28px;margin:8px 0 12px;letter-spacing:.3px;color:var(--accent)}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+  .panel{background:var(--panel);border:1px solid #d1d5db;border-radius:14px;padding:14px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;transition:.2s}
+  .btn:hover{filter:brightness(1.1)}
+  .btn-secondary{background:#e5e7eb;color:#111}
+  select,textarea,input[type=text]{width:100%;background:#f9fafb;color:#111;border:1px solid #d1d5db;border-radius:10px;padding:8px}
+  textarea{resize:vertical}
+  .card{border:1px solid #e5e7eb;border-radius:12px;padding:10px;background:#f9fafb}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.4px;padding:2px 6px;border-radius:999px;color:#fff}
+  .tag.suspect{background:var(--suspect)}
+  .tag.weapon{background:var(--weapon)}
+  .tag.room{background:var(--room)}
+  .hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}
+  .hand span{border-radius:8px;padding:6px;font-size:12px;text-align:center;color:#fff}
+  .hand span.suspect{background:var(--suspect)}
+  .hand span.weapon{background:var(--weapon)}
+  .hand span.room{background:var(--room)}
+  .hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
+  .pill{background:#eef2ff;border:1px solid #c7d2fe;padding:6px 10px;border-radius:999px;font-size:12px;color:#1e3a8a}
+  .hr{height:1px;background:#e5e7eb;margin:10px 0}
 
-    /* 모달 */
-    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:50}
-    .modal{width:min(600px,94vw);background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-    .modal header{padding:12px 14px;border-bottom:1px solid #e5e7eb;background:#f3f4f6}
-    .modal h3{margin:0;font-size:16px;color:#111}
-    .modal .body{padding:14px;line-height:1.6}
-    .modal .choices-row{display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap}
-    .modal .msg{font-weight:600; color:#111}
-    .modal .choices-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:8px; flex:1; min-width:220px}
-    .modal .opt-btn{background:#fff; color:#111; border:1px solid #d1d5db; border-radius:10px; padding:8px; cursor:pointer}
-    .modal .opt-btn kbd{font-size:.85em; padding:1px 5px; border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:6px; background:#f8fafc; margin-right:6px}
-    .modal .opt-btn:hover{border-color:#9ca3af}
-    .modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid #e5e7eb;background:#f9fafb}
+  /* 모달 */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal{width:min(600px,94vw);background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .modal header{padding:12px 14px;border-bottom:1px solid #e5e7eb;background:#f3f4f6}
+  .modal h3{margin:0;font-size:16px;color:#111}
+  .modal .body{padding:14px;line-height:1.6}
+  .modal .choices-row{display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap}
+  .modal .msg{font-weight:600; color:#111}
+  .modal .choices-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:8px; flex:1; min-width:220px}
+  .modal .opt-btn{background:#fff; color:#111; border:1px solid #d1d5db; border-radius:10px; padding:8px; cursor:pointer}
+  .modal .opt-btn kbd{font-size:.85em; padding:1px 5px; border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:6px; background:#f8fafc; margin-right:6px}
+  .modal .opt-btn:hover{border-color:#9ca3af}
+  .modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid #e5e7eb;background:#f9fafb}
 
-    /* 메모 후 계속 진행 오버레이: 상단 가운데 */
-    .next-break{
-      position:fixed; top:16px; left:50%; transform:translateX(-50%);
-      display:flex; gap:10px; align-items:center;
-      background:#fff; border:1px solid #d1d5db; border-radius:12px;
-      padding:10px 12px; box-shadow:0 8px 20px rgba(0,0,0,.12); z-index:60; max-width:92vw
-    }
-    .next-break .label{font-size:13px; color:var(--muted); white-space:nowrap}
-    .next-break .go{background:var(--accent); color:#fff; border:none; border-radius:8px; padding:6px 10px; cursor:pointer}
-  </style>
+  /* 메모 후 계속 진행 오버레이: 상단 가운데 */
+  .next-break{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; align-items:center;
+    background:#fff; border:1px solid #d1d5db; border-radius:12px;
+    padding:10px 12px; box-shadow:0 8px 20px rgba(0,0,0,.12); z-index:60; max-width:92vw
+  }
+  .next-break .label{font-size:13px; color:var(--muted); white-space:nowrap}
+  .next-break .go{background:var(--accent); color:#fff; border:none; border-radius:8px; padding:6px 10px; cursor:pointer}
+
+  /* ===== 메모 테이블 ===== */
+  .note-wrap{margin-top:6px; overflow-x:auto;}
+  .note-toolbar{display:flex; gap:8px; align-items:center; margin-bottom:6px}
+
+  .note-table{
+    width:100%;
+    border-collapse:separate;      /* 선 제거를 명확히 하기 위해 separate 유지 */
+    border-spacing:0;
+    table-layout:auto;
+  }
+  /* 모든 구분선 제거 */
+  .note-table th, .note-table td{
+    border:none !important;
+    padding:8px 10px;
+    vertical-align:middle;         /* 세로 가운데 */
+  }
+  .note-table thead th{
+    position:sticky; top:0; background:#f8fafc;
+    font-size:12px; color:#374151; z-index:1; white-space:nowrap;
+  }
+  /* 필요하면 줄무늬는 유지(선 없이 구분만) */
+  .note-table tbody tr:nth-child(even){background:#fafafa}
+
+  /* 표시 열은 좁게, 메모 열은 넓게 */
+  .note-table th:last-child,
+  .note-table td:last-child{ width:40%; }
+  .note-table th:not(:first-child):not(:last-child),
+  .note-table td:not(:first-child):not(:last-child){
+    width:48px; text-align:center; white-space:nowrap;
+  }
+
+  /* 카드 셀: 가운데 정렬 + 높이 균형 */
+  .cell-card{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-height:44px;
+    flex-wrap:nowrap;
+  }
+  .cell-card strong{white-space:nowrap; word-break:keep-all}
+  .badge{font-size:11px; padding:2px 6px; border-radius:999px; color:#fff; flex:0 0 auto}
+  .badge.suspect{background:var(--suspect)}
+  .badge.weapon{background:var(--weapon)}
+  .badge.room{background:var(--room)}
+
+  /* 메모 textarea(2줄 기준) */
+  .note-text{
+    width:100%; max-width:100%;
+    background:#fff; border:1px solid #e5e7eb; border-radius:8px;
+    padding:6px 8px; font-size:12px; min-height:44px; resize:vertical;
+  }
+
+  /* 표시 버튼/체크박스 */
+  .mark-btn{
+    width:36px; height:28px; display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid #d1d5db; border-radius:8px; background:#fff; cursor:pointer; font-size:16px;
+  }
+  .mark-btn:hover{border-color:#9ca3af}
+  .mark-muted{color:#94a3b8}
+  .note-table input[type="checkbox"]{width:16px; height:16px; vertical-align:middle}
+</style>
+
 </head>
 <body>
   <div class="wrap">
     <h1>클루 for 정준</h1>
-    <div class="sub">밝은 화면 테마, 인물·도구·장소 색상 구분, 사용자만 고발 가능, 팝업 이벤트 안내, 반박 카드 직접 선택(필수), 다수 컴퓨터 지원. 숫자키·Enter 단축키 지원.</div>
+    <div class="sub">밝은 화면 테마, 인물·도구·장소 색상 구분, 사용자만 고발 가능, 팝업 안내, 반박 카드 직접 선택(필수), 다수 컴퓨터 지원. 숫자키·Enter 단축키 지원.</div>
 
     <div class="grid">
       <section class="panel" id="left">
@@ -135,8 +196,22 @@
       </section>
 
       <section class="panel" id="right">
-        <div style="margin-bottom:6px" class="row"><div class="tag suspect">메모</div><span class="hint">카드별 자유 입력 · 자동 저장</span></div>
-        <div class="cards" id="notes"></div>
+        <div class="row" style="margin-bottom:6px">
+          <div class="tag suspect">메모</div>
+          <span class="hint">행: 카드 / 열: 플레이어별 표시 + 메모</span>
+          <div class="note-toolbar" style="margin-left:auto">
+            <label for="markMode" class="hint">표시 방식</label>
+            <select id="markMode" style="width:auto">
+              <option value="checkbox">체크박스</option>
+              <option value="symbol">기호(○/△/✕)</option>
+            </select>
+          </div>
+        </div>
+        <div class="note-wrap">
+          <table class="note-table" id="noteTable">
+            <!-- 동적 생성 -->
+          </table>
+        </div>
         <div class="sub" style="margin-top:10px;opacity:.9">
           카드(한글 표기): 용의자 — 스칼렛, 머스타드, 화이트, 그린, 피콕, 플럼 • 도구 — 촛대, 단검, 납파이프, 리볼버, 밧줄, 스패너 • 장소 — 부엌, 무도회장, 온실, 식당, 당구장, 도서관, 거실, 홀, 서재
         </div>
@@ -164,28 +239,22 @@
     const orderIndexByName = (name)=> DISPLAY_ORDER.indexOf(name);
 
     const LS_STATE = 'clue-bright-complete-v1';
-    const LS_NOTES = 'clue-bright-notes-v1';
+    const LS_NOTES = 'clue-bright-notes-v3'; // 새 스키마(기호 모드)
+    const LS_PREFS = 'clue-bright-prefs-v1';
 
     const el = id=>document.getElementById(id);
     const choice = arr=>arr[Math.floor(Math.random()*arr.length)];
     const shuffle = arr=>{const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
 
-    // ===== 모달 유틸 =====
+    // ===== 모달/키보드 유틸 =====
     const backdrop = el('modalBackdrop');
     const mTitle = el('modalTitle');
     const mBody = el('modalBody');
     const mFooter = el('modalFooter');
 
-    // 공용 키다운 핸들러 등록/해제
     let modalKeydown = null;
-    function attachKeydown(handler){
-      detachKeydown();
-      modalKeydown = (e)=>handler(e);
-      window.addEventListener('keydown', modalKeydown);
-    }
-    function detachKeydown(){
-      if(modalKeydown){ window.removeEventListener('keydown', modalKeydown); modalKeydown=null; }
-    }
+    function attachKeydown(handler){ detachKeydown(); modalKeydown = (e)=>handler(e); window.addEventListener('keydown', modalKeydown); }
+    function detachKeydown(){ if(modalKeydown){ window.removeEventListener('keydown', modalKeydown); modalKeydown=null; } }
 
     function showModal(title, nodeBuilder){
       return new Promise(resolve=>{
@@ -198,53 +267,32 @@
         buttons.forEach(b=> mFooter.appendChild(b));
         backdrop.style.display='flex';
         backdrop.setAttribute('aria-hidden','false');
-
-        // 기본 포커스
         setTimeout(()=>{ const btn = mFooter.querySelector('button'); if(btn) btn.focus(); }, 0);
 
-        function close(v){
-          detachKeydown();
-          backdrop.style.display='none';
-          backdrop.setAttribute('aria-hidden','true');
-          resolve(v);
-        }
+        function close(v){ detachKeydown(); backdrop.style.display='none'; backdrop.setAttribute('aria-hidden','true'); resolve(v); }
 
-        // 푸터 버튼(확인/취소 등)
-        buttons.forEach(btn=>{ btn.addEventListener('click',()=> close(btn._value)); });
+        buttons.forEach(btn=> btn.addEventListener('click',()=> close(btn._value)));
+        mBody.querySelectorAll('[data-choice="true"]').forEach(node=> node.addEventListener('click', ()=> close(node._value)));
 
-        // 본문 내부 선택 버튼(data-choice)도 닫기 허용
-        mBody.querySelectorAll('[data-choice="true"]').forEach(node=>{
-          node.addEventListener('click', ()=> close(node._value));
-        });
-
-        // 키보드 매핑: data-key 값을 가진 요소 클릭
         const keyTargets = [];
         mBody.querySelectorAll('[data-key]').forEach(n=>keyTargets.push(n));
         mFooter.querySelectorAll('[data-key]').forEach(n=>keyTargets.push(n));
-
-        // Enter 기본 버튼 지정(푸터의 첫 버튼)
         const firstFooterBtn = mFooter.querySelector('button');
-        if(firstFooterBtn && !firstFooterBtn.hasAttribute('data-key')){
-          firstFooterBtn.setAttribute('data-key','Enter');
-        }
+        if(firstFooterBtn && !firstFooterBtn.hasAttribute('data-key')) firstFooterBtn.setAttribute('data-key','Enter');
 
         attachKeydown((e)=>{
           const key = (e.key||'').toLowerCase();
           if(!key) return;
-          // Enter/Space는 그대로 매칭
           for(const n of keyTargets){
             const want = (n.getAttribute('data-key')||'').toLowerCase();
             if(want && (want===key || (want==='space' && (key===' '||key==='spacebar')))){
-              e.preventDefault();
-              n.click();
-              return;
+              e.preventDefault(); n.click(); return;
             }
           }
         });
       });
     }
 
-    // 메모 시간을 위한 상단 오버레이 (Enter/Space 지원)
     const MEMO_PAUSE = true;
     function memoBreak() {
       return new Promise(resolve => {
@@ -257,24 +305,13 @@
         `;
         document.body.appendChild(box);
         const btn = box.querySelector('.go');
-
-        // Space도 허용
-        function kb(e){
-          if(e.key==='Enter' || e.key===' ' || e.key==='Spacebar'){
-            e.preventDefault(); go();
-          }
-        }
-        function go(){
-          window.removeEventListener('keydown', kb);
-          box.remove();
-          resolve(true);
-        }
+        function kb(e){ if(e.key==='Enter' || e.key===' ' || e.key==='Spacebar'){ e.preventDefault(); go(); } }
+        function go(){ window.removeEventListener('keydown', kb); box.remove(); resolve(true); }
         window.addEventListener('keydown', kb);
         btn.addEventListener('click', go);
       });
     }
 
-    // 일반 알림 팝업(닫힌 뒤 메모 시간 제공) — Enter로 확인
     async function infoPopup(message, title='알림'){
       await showModal(title, ()=>{
         const c=document.createElement('div'); c.textContent=message;
@@ -284,28 +321,19 @@
       await memoBreak();
     }
 
-    // 선택 팝업: 본문에 카드 버튼들(취소 없음; 반드시 선택). 숫자키 1..로 선택 가능
     function choicePopup(message, options, title='선택'){
       return showModal(title, ()=>{
         const wrap=document.createElement('div'); wrap.className='choices-row';
         const msg=document.createElement('div'); msg.className='msg'; msg.textContent=message;
-
         const grid=document.createElement('div'); grid.className='choices-grid';
-
         options.forEach((opt, i)=>{
           const b=document.createElement('button');
           b.className='opt-btn';
-          // 숫자 인덱스(kbd) 표시 + 라벨
-          const num=i+1;
-          b.innerHTML=`<kbd>${num}</kbd>${opt.label}`;
-          b._value=opt.value;
-          b.setAttribute('data-choice','true');
-          b.setAttribute('data-key', String(num)); // 숫자 단축키
+          b.innerHTML=`<kbd>${i+1}</kbd>${opt.label}`;
+          b._value=opt.value; b.setAttribute('data-choice','true'); b.setAttribute('data-key', String(i+1));
           grid.appendChild(b);
         });
-
         wrap.appendChild(msg); wrap.appendChild(grid);
-        // 푸터 버튼 없음(=반드시 선택)
         return {content:wrap, buttons:[]};
       });
     }
@@ -339,8 +367,11 @@
       return {sol, hands};
     }
 
+    const totalPlayers = ()=> state.botCount + 1;
+
     function save(){ localStorage.setItem(LS_STATE, JSON.stringify(state)); }
-    function load(){ try{ const raw=localStorage.getItem(LS_STATE); if(raw) state=JSON.parse(raw); }catch{}
+    function load(){
+      try{ const raw=localStorage.getItem(LS_STATE); if(raw) state=JSON.parse(raw); }catch{}
       if(!state || !state.hands){ state=null; }
     }
 
@@ -348,10 +379,14 @@
       el('seedLabel').textContent=state.seed;
       el('turnLabel').textContent = turnLabel(state.turnIndex);
       el('roundLabel').textContent = state.round;
+
       const hand=el('playerHand'); hand.innerHTML='';
       const sortedHand = state.hands[0].slice().sort((a,b)=> orderIndexByName(a.name) - orderIndexByName(b.name));
       sortedHand.forEach(c=>{ const s=document.createElement('span'); s.textContent=c.name; s.className=TYPE_BY_NAME[c.name]; hand.appendChild(s); });
-      if(state.lastSuggest){ el('sgSus').value=state.lastSuggest.suspect; el('sgWea').value=state.lastSuggest.weapon; el('sgRoom').value=state.lastSuggest.room; }
+
+      if(state.lastSuggest){
+        el('sgSus').value=state.lastSuggest.suspect; el('sgWea').value=state.lastSuggest.weapon; el('sgRoom').value=state.lastSuggest.room;
+      }
     }
 
     function turnLabel(idx){ return idx===0 ? '플레이어' : `컴퓨터 ${idx}`; }
@@ -376,14 +411,21 @@
           if(c.type==='Room')   poss.rooms.delete(c.name);
         });
       });
-      render(); save(); buildNotesUI();
+      render(); save(); buildNotesTable(); // 새 구조
+
       await infoPopup(`새 게임 시작! 컴퓨터 수: ${botCount}명. 당신이 먼저입니다.`, '게임 시작');
+      await playerTurnPopup(); // 시작 즉시 플레이어 차례 안내
     }
 
     function nextTurn(){
       state.turnIndex = (state.turnIndex + 1) % (state.botCount + 1);
       if(state.turnIndex===0) state.round+=1;
       render(); save();
+      if(state.turnIndex===0) playerTurnPopup(); // 플레이어 차례가 되면 팝업
+    }
+
+    async function playerTurnPopup(){
+      await infoPopup('지금은 <플레이어> 차례입니다. 제시 또는 고발을 진행하세요.', '플레이어 차례');
     }
 
     // ===== 플레이어 제시 → AI 반박 =====
@@ -489,39 +531,161 @@
       state.ended=true; save(); render();
     }
 
-    // ===== 메모(UI) =====
-    function buildNotesUI(){
-      const box=el('notes'); box.innerHTML='';
-      const saved = loadNotes();
-      const makeCard=(title, kind)=>{
-        const d=document.createElement('div'); d.className='card';
-        const h=document.createElement('div');
-        h.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>${title}</b><span class="tag ${kind}">${kind==='suspect'?'용의자':kind==='weapon'?'도구':'장소'}</span></div>`;
-        const ta=document.createElement('textarea'); ta.placeholder='메모';
-        ta.value = saved[title] || '';
-        ta.addEventListener('input', ()=>{ saved[title]=ta.value; saveNotes(saved); });
-        d.appendChild(h); d.appendChild(ta); return d;
-      };
-      [...SUSPECTS.map(n=>makeCard(n,'suspect')),
-       ...WEAPONS.map(n=>makeCard(n,'weapon')),
-       ...ROOMS.map(n=>makeCard(n,'room'))]
-      .forEach(node=>box.appendChild(node));
+    // ===== 메모 저장/불러오기 =====
+    function loadNotes(){
+      try{ const raw=localStorage.getItem(LS_NOTES); return raw? JSON.parse(raw): {}; }catch{ return {}; }
     }
     function saveNotes(obj){ localStorage.setItem(LS_NOTES, JSON.stringify(obj)); }
-    function loadNotes(){ try{ const raw=localStorage.getItem(LS_NOTES); return raw? JSON.parse(raw): {}; }catch{ return {}; } }
-    function resetNotes(){ localStorage.removeItem(LS_NOTES); buildNotesUI(); infoPopup('모든 메모를 삭제했습니다.','메모 초기화'); }
 
+    function loadPrefs(){
+      try{ const raw=localStorage.getItem(LS_PREFS); return raw? JSON.parse(raw): {markMode:'checkbox'}; }catch{ return {markMode:'checkbox'}; }
+    }
+    function savePrefs(p){ localStorage.setItem(LS_PREFS, JSON.stringify(p)); }
+
+    // 카드 목록(행)
+    function cardRows(){
+      return [
+        ...SUSPECTS.map(n=>({name:n, kind:'suspect'})),
+        ...WEAPONS.map(n=>({name:n, kind:'weapon'})),
+        ...ROOMS.map(n=>({name:n, kind:'room'})),
+      ];
+    }
+
+    // 기호 모드: 순환 기호
+    const SYMBOLS = ['', '○', '△', '✕']; // 0=없음, 1=원, 2=세모, 3=엑스
+
+    function buildNotesTable(){
+      const table = el('noteTable');
+      const saved = loadNotes();
+      const prefs = loadPrefs();
+      const tp = totalPlayers();
+
+      // 헤더
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      const thCard = document.createElement('th'); thCard.textContent = '카드'; hr.appendChild(thCard);
+      for(let i=0;i<tp;i++){
+        const th = document.createElement('th'); th.className='shrunk';
+        th.textContent = (i===0?'플레이어':'컴퓨터 '+i);
+        hr.appendChild(th);
+      }
+      const thMemo = document.createElement('th'); thMemo.textContent='메모'; hr.appendChild(thMemo);
+      thead.appendChild(hr);
+
+      // 바디
+      const tbody = document.createElement('tbody');
+
+      cardRows().forEach(({name,kind})=>{
+        const tr = document.createElement('tr');
+
+        // 카드 라벨
+        const tdCard = document.createElement('td');
+        tdCard.className='cell-card';
+        const b = document.createElement('span'); b.className='badge '+kind; b.textContent = (kind==='suspect'?'용의자':kind==='weapon'?'도구':'장소');
+        const strong = document.createElement('strong'); strong.textContent = name;
+        tdCard.appendChild(b); tdCard.appendChild(strong);
+        tr.appendChild(tdCard);
+
+        // 레코드 초기값
+        const rec = saved[name] || { text:'', checks:{} };
+
+        // 플레이어별 표시
+        for(let i=0;i<tp;i++){
+          const td = document.createElement('td'); td.style.textAlign='center';
+
+          if(prefs.markMode==='symbol'){
+            // 숫자 저장: 0..3
+            const idx = Number.isInteger(rec.checks[i]) ? rec.checks[i] : (rec.checks[i]===true?1:0);
+            const btn = document.createElement('button');
+            btn.className='mark-btn';
+            btn.textContent = SYMBOLS[idx] || '';
+            if(idx===0) btn.classList.add('mark-muted');
+
+            btn.addEventListener('click', ()=>{
+              const s = loadNotes();
+              const r = s[name] || {text:'', checks:{}};
+              const cur = Number.isInteger(r.checks[i]) ? r.checks[i] : (r.checks[i]===true?1:0);
+              const next = (cur + 1) % SYMBOLS.length; // 0→1→2→3→0
+              r.checks[i] = next;
+              s[name] = r; saveNotes(s);
+
+              btn.textContent = SYMBOLS[next] || '';
+              if(next===0) btn.classList.add('mark-muted'); else btn.classList.remove('mark-muted');
+            });
+
+            td.appendChild(btn);
+          } else {
+            // 체크박스 모드 (boolean)
+            const cb = document.createElement('input'); cb.type='checkbox';
+            cb.checked = !!rec.checks[i];
+            cb.addEventListener('change', ()=>{
+              const s = loadNotes();
+              const r = s[name] || {text:'', checks:{}};
+              r.checks[i] = cb.checked;
+              s[name] = r; saveNotes(s);
+            });
+            td.appendChild(cb);
+          }
+
+          tr.appendChild(td);
+        }
+
+        // 메모 입력(2줄 textarea)
+        const tdMemo = document.createElement('td');
+        const ta = document.createElement('textarea');
+        ta.className='note-text'; ta.rows=2; ta.placeholder='메모';
+        ta.value = rec.text || '';
+        ta.addEventListener('input', ()=>{
+          const s = loadNotes();
+          const r = s[name] || {text:'', checks:{}};
+          r.text = ta.value;
+          s[name] = r; saveNotes(s);
+        });
+        tdMemo.appendChild(ta);
+        tr.appendChild(tdMemo);
+
+        tbody.appendChild(tr);
+      });
+
+      table.innerHTML='';
+      table.appendChild(thead);
+      table.appendChild(tbody);
+
+      // 툴바 셀렉터 동기화
+      const sel = el('markMode');
+      sel.value = prefs.markMode || 'checkbox';
+    }
+
+    function resetNotes(){
+      localStorage.removeItem(LS_NOTES);
+      buildNotesTable();
+      infoPopup('모든 메모를 삭제했습니다.','메모 초기화');
+    }
+
+    // ===== 바인딩 =====
     function bind(){
       el('suggestBtn').addEventListener('click', onSuggest);
       el('accuseBtn').addEventListener('click', onAccuse);
       el('newGameBtn').addEventListener('click', ()=>newGame());
       el('resetNotesBtn').addEventListener('click', resetNotes);
+
+      // 표시 방식 변경
+      el('markMode').addEventListener('change', ()=>{
+        const prefs = loadPrefs();
+        prefs.markMode = el('markMode').value;
+        savePrefs(prefs);
+        buildNotesTable(); // 재구성
+      });
     }
 
     (async function start(){
       initSelectors(); bind(); load();
       if(!state){ await newGame(); }
-      else { render(); buildNotesUI(); await infoPopup('저장된 게임을 불러왔습니다.','불러오기'); }
+      else {
+        render(); buildNotesTable();
+        await infoPopup('저장된 게임을 불러왔습니다.','불러오기');
+        if(state.turnIndex===0) await playerTurnPopup();
+      }
     })();
   </script>
 </body>
