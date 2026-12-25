@@ -83,10 +83,11 @@
   .tok.on .nm{background:#facc15;color:#111;font-size:13px}
   .tok img{position:absolute;filter:brightness(1.4)}
 
-  /* 반박할 카드가 없어 넘어갈 때 게임판 위에 뜨는 알림 */
-  .toast{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:6;width:min(86%,400px);padding:14px 16px;border-radius:14px;background:rgba(17,17,17,.94);border:2px solid #facc15;color:#fff;text-align:center;line-height:1.5;box-shadow:0 12px 34px rgba(0,0,0,.6);pointer-events:none}
-  .toast b{display:block;font-size:18px}
+  /* 화면 가운데 강조 안내: 게임판 위에 크게 떴다가 위쪽 안내 막대로 이동 */
+  .toast{position:absolute;z-index:5;transform:translate(-50%,-50%);width:max-content;max-width:min(94vw,470px);padding:14px 20px;border-radius:16px;background:rgba(17,17,17,.95);border:2px solid #facc15;color:#fff;text-align:center;line-height:1.5;box-shadow:0 14px 44px rgba(0,0,0,.65);pointer-events:none}
+  .toast b{display:block;font-size:22px}
   .toast span{color:#fde68a;font-weight:700}
+  .toast .big3{display:flex;justify-content:center;gap:10px;margin-top:10px}
   .bubble.ask{color:var(--accent)}
 
   .me{margin-top:10px;padding:8px 10px;border:2px solid #e5e7eb;border-radius:12px;background:#f9fafb}
@@ -99,8 +100,8 @@
 
   .act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 92px;gap:8px;align-items:end;margin-top:10px}
 
-  #fly{position:absolute;left:0;top:0;width:0;height:0;z-index:40}
-  #fly .pc{position:absolute}
+  #fly{position:absolute;left:0;top:0;width:0;height:0;z-index:50}
+  #fly>.pc{position:absolute}
   #fly .pc.big{cursor:pointer}
   #fly .pc.big .face{box-shadow:0 14px 40px rgba(0,0,0,.65)}
 
@@ -290,20 +291,48 @@
 
     // ===== 안내 막대 =====
     function setBar(title, text, sg){
-      barKey=null;
+      barKey=null; document.querySelectorAll('.toast,.spotcard').forEach(n=>n.remove());
       const bar=el('bar'); bar.innerHTML='';
       if(sg){ const m=mk('div','minis'); KINDS.forEach(k=>m.appendChild(makeCard(sg[k],true))); bar.appendChild(m); }
       const t=mk('div','txt'); t.appendChild(mk('b','',title)); t.appendChild(document.createTextNode(text)); bar.appendChild(t);
       return bar;
     }
+    const SPOT_MS = 1700;   // 가운데 강조 안내가 머무는 시간(1000 = 1초)
+    // 게임판 가운데에 크게 띄운 뒤, 안내 막대(bar)의 제자리로 줄어들며 이동시킨다.
+    async function spotlight(bar, big, small, {sg=null, hold=SPOT_MS, at=.5, onMove}={}){
+      const board=rectOf(el('board')), n=mk('div','toast');
+      n.append(mk('b','',big), mk('span','',small));
+      const cards=[];
+      if(sg){ const w=mk('div','big3'); KINDS.forEach(k=>{ const c=makeCard(sg[k],true); c.style.width=Math.min(board.w*.25,132)+'px'; w.appendChild(c); cards.push(c); }); n.appendChild(w); }
+      n.style.left=board.x+board.w/2+'px'; n.style.top='0px'; el('fly').appendChild(n);
+      // 스크롤되어 있어도 보이는 화면 안에 띄운다
+      const h=n.offsetHeight/2, lo=scrollY+h+10, hi=scrollY+innerHeight-h-10;
+      n.style.top=Math.max(lo,Math.min(hi,board.y+board.h*at))+'px';
+      const parts=[...bar.querySelectorAll('.minis,.txt')]; parts.forEach(p=>p.style.opacity=0);
+      if(!REDUCED) n.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.6)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.7},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:320/SPEED,easing:'ease-out'});
+      await pause(hold);
+      if(!n.isConnected) return;               // 이미 다음 안내로 넘어감
+      if(onMove) onMove();
+      if(!REDUCED){
+        const from=rectOf(n), to=rectOf(bar.querySelector('.txt')), minis=[...bar.querySelectorAll('.minis .pc')];
+        const moves=cards.map((c,i)=>{ const f=launch(c.dataset.name,true,rectOf(c)); f.classList.add('spotcard'); c.classList.add('away'); return fly(f,rectOf(minis[i]),650); });
+        const dx=to.x+to.w/2-from.x-from.w/2, dy=to.y+to.h/2-from.y-from.h/2, s=Math.min(1,to.w/from.w,to.h/from.h);
+        moves.push(guard(n.animate([{opacity:1,transform:'translate(-50%,-50%)'},{opacity:.25,transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${s})`}],{duration:650/SPEED,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{})));
+        await Promise.all(moves);
+      }
+      parts.forEach(p=>p.style.opacity='');
+      if(n.isConnected) document.querySelectorAll('.toast,.spotcard').forEach(x=>x.remove());
+    }
     // [다음]을 누를 때까지 멈춤. 이 동안 자유롭게 메모할 수 있다.
-    function say(title, text, sg){
+    // focus=[큰 글, 작은 글]을 주면 가운데에 먼저 강조한다(기다리지 않고 [다음]을 눌러도 됨).
+    function say(title, text, sg, focus){
       return guard(new Promise(res=>{
         const bar=setBar(title,text,sg);
         const b=mk('button','btn','다음'); b.appendChild(mk('kbd','','Enter')); bar.appendChild(b);
         const go=()=>{ if(barKey!==key) return; barKey=null; b.disabled=true; res(); };
         const key=e=>{ if(e.key==='Enter' || (e.key===' ' && e.target.tagName!=='BUTTON')){ e.preventDefault(); go(); } };
         barKey=key; b.addEventListener('click',go);
+        if(focus) spotlight(bar,...focus);
       }));
     }
     // 반박 카드 직접 선택: 안내 막대의 버튼, 내 손패 클릭, 숫자키 모두 가능
@@ -319,6 +348,7 @@
           h.addEventListener('click',f,true); off.push(()=>{ h.classList.remove('pick'); h.removeEventListener('click',f,true); });
         });
         hand.classList.add('picking'); bar.appendChild(box);
+        spotlight(bar,'당신이 반박할 차례입니다','보여줄 카드를 한 장 고르세요.',{hold:1200});
         barKey=e=>{ const c=cards[+e.key-1]; if(c){ e.preventDefault(); pick(c); } };
       }));
     }
@@ -408,7 +438,7 @@
     const save = ()=> writeLS(LS_STATE, state);
 
     async function newGame(){
-      gen++; barKey=null; el('fly').innerHTML=''; document.querySelectorAll('.toast').forEach(n=>n.remove()); el('playerHand').classList.remove('picking');
+      gen++; barKey=null; el('fly').innerHTML=''; el('playerHand').classList.remove('picking');
       busy=true;
       const botCount=parseInt(el('botCount').value,10);
       const {sol,hands}=dealPlayers(botCount);
@@ -441,8 +471,9 @@
 
     function playerTurn(extra=''){
       busy=false; render();
-      setBar('당신 차례', '용의자·도구·장소를 골라 제시하거나, 확신이 들면 고발하세요.'+extra);
+      const bar=setBar('당신 차례', '용의자·도구·장소를 골라 제시하거나, 확신이 들면 고발하세요.'+extra);
       markRoom(el('sgRoom').value);
+      spotlight(bar,'당신 차례입니다','제시하거나 고발하세요.',{hold:1300});
     }
     function nextTurn(){
       state.turnIndex=(state.turnIndex+1)%totalPlayers();
@@ -454,23 +485,22 @@
       playerTurn();
     }
     // i번이 반박할 카드가 없을 때: 다음 사람(next)으로 넘어간다고 알린다. next가 없으면 마지막 사람.
-    const PASS_MS = 2200;   // 알림이 떠 있는 시간(1000 = 1초)
+    const PASS_MS = 1800;   // 알림이 떠 있는 시간(1000 = 1초)
     async function passNotice(i, next, sg, title){
       const who = i===0 ? '당신은' : `컴퓨터 ${i}${i===1||i===3?'은':'는'}`;
       const l1 = `${who} 반박할 카드가 없습니다.`;
       const l2 = next==null ? '더 물어볼 사람이 없습니다.' : next===0 ? '다음 사람인 당신에게 넘어갑니다.' : `다음 사람인 컴퓨터 ${next}${next===3?'으로':'로'} 넘어갑니다.`;
       bubble(i,'카드 없음','no'); if(next!=null) bubble(next,'확인 중…','ask');
-      setBar(title, `${l1} ${l2}`, sg);
-      const n=mk('div','toast'); n.append(mk('b','',l1), mk('span','',l2)); el('board').appendChild(n);
-      await pause(PASS_MS); n.remove();
+      await spotlight(setBar(title, `${l1} ${l2}`, sg), l1, l2, {hold:PASS_MS});
     }
     // 마지막 안내에 붙일 요약: 누가 카드가 없었는지
     const passText = list=> list.length ? `카드 없음: ${list.map(i=>i?`컴퓨터 ${i}`:'당신').join(', ')}. ` : '';
     const matches=(i,sg)=> state.hands[i].filter(c=>sg[c.type]===c.name);
     async function announce(sg,title){
-      clearBubbles(); setBar(title, `${sg.suspect} / ${sg.weapon} / ${sg.room}`, sg);
-      markRoom(sg.room); moveTokens(sg);
-      await pause(1100);
+      clearBubbles(); markRoom(sg.room);
+      const names=`${sg.suspect} / ${sg.weapon} / ${sg.room}`, bar=setBar(title, names, sg);
+      await spotlight(bar, title, names, {sg, onMove:()=>moveTokens(sg)});
+      await pause(350);
     }
 
     // ===== 플레이어 제시 → 컴퓨터 반박 =====
@@ -493,7 +523,7 @@
         c.classList.remove('up','big'); await pause(500);
         await fly(c,rectOf(slot),600); c.remove(); slot.classList.remove('away');
       }
-      if(!shown) await say('반박 없음','아무 컴퓨터도 반박하지 못했습니다.',sg);
+      if(!shown) await say('반박 없음','아무 컴퓨터도 반박하지 못했습니다.',sg,['반박 없음','아무 컴퓨터도 반박하지 못했습니다.']);
       nextTurn(); runAITurnsUntilPlayer();
     }
 
@@ -531,33 +561,33 @@
         await fly(c,centerRect(),600); await pause(250);
         await fly(c,centerOf(seat(idx),64),600);
         learn(choice(m));
-        await say(title, `${passText(passed)}${iGa(j)} 컴퓨터 ${idx}에게 카드 한 장을 비공개로 보여줬습니다.`, sg);
+        await say(title, `${passText(passed)}${iGa(j)} 컴퓨터 ${idx}에게 카드 한 장을 비공개로 보여줬습니다.`, sg, [`컴퓨터 ${j} → 컴퓨터 ${idx}`,'카드 한 장을 비공개로 보여줬습니다.']);
         await fly(c,rectOf(slot),700); c.remove(); slot.classList.remove('away');
         return;
       }
       KINDS.forEach(k=>poss[k]=[sg[k]]);
-      await say(title, `아무도 컴퓨터 ${idx}의 제시를 반박하지 못했습니다.`, sg);
+      await say(title, `아무도 컴퓨터 ${idx}의 제시를 반박하지 못했습니다.`, sg, ['반박 없음',`아무도 컴퓨터 ${idx}의 제시를 반박하지 못했습니다.`]);
     }
 
     // ===== 고발: 봉투의 카드가 나와 한 장씩 뒤집힌다 =====
     async function onAccuse(){
       if(busy || state.ended || state.turnIndex!==0) return;
       const a={ suspect:el('accSus').value, weapon:el('accWea').value, room:el('accRoom').value };
-      busy=true; render(); clearBubbles(); markRoom(a.room); moveTokens(a);
-      setBar('최종 고발', `${a.suspect} / ${a.weapon} / ${a.room} — 봉투를 확인합니다.`, a);
-      state.ended=true; save();
+      busy=true; render(); state.ended=true; state.win=KINDS.every(k=>a[k]===state.sol[k]); save(); await announce(a,'당신의 최종 고발');
       const slots=[...el('env').children];
       const cards=KINDS.map((k,i)=>{ const c=launch(state.sol[k],false,rectOf(slots[i])); slots[i].classList.add('away'); return c; });
       await Promise.all(cards.map((c,i)=>fly(c,centerRect(i,3),900)));
       for(const c of cards){ await pause(450); c.classList.add('up'); await pause(650); }
       cards.forEach(c=>{ c.classList.add('big'); c.addEventListener('click',()=>c.classList.toggle('up')); });
-      showResult(KINDS.every(k=>a[k]===state.sol[k]));
+      await pause(900);
+      showResult(state.win, true);
     }
-    function showResult(win){
+    function showResult(win, focus){
       const s=state.sol, ans=`${s.suspect} / ${s.weapon} / ${s.room}`;
       state.win=win; save(); render();
       const bar=setBar(win?'정답입니다! 당신의 승리!':'틀렸습니다. 패배!', `정답: ${ans}`);
       const b=mk('button','btn','새 게임'); b.addEventListener('click',newGame); bar.appendChild(b);
+      if(focus) spotlight(bar, win?'정답입니다! 당신의 승리!':'틀렸습니다. 패배!', `정답: ${ans}`, {hold:2200, at:.86});
     }
 
     // ===== 메모 =====
